@@ -9,7 +9,7 @@ patch versions of the tools work too. Package versions are pinned by `package-lo
 | Tool | Version | Needed for |
 |---|---|---|
 | **Git** | any current | Getting the code |
-| **Node.js** (includes npm) | 20 or newer (built with 24.19) | Web portal, `packages/*`, frontend tests |
+| **Node.js** (includes npm) | 22 or newer (built with 24; `@supabase/supabase-js` needs 22) | Web portal, `packages/*`, frontend tests |
 | **Java JDK** | **25** (built with 25.0.4) | The backend API |
 | **Docker** with Compose | Docker 29, Compose v5 | PostgreSQL and Mailpit for local runs |
 | **Python** (optional) | 3.12 or newer (built with 3.14) | Only the helper scripts in `scripts/` |

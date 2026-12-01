@@ -4,7 +4,11 @@ A free health and fitness web app for people in the Dallas area. Each person own
 nutrition, goals, medications, appointments and medical records. It leaves their account only through a share they
 create and can revoke.
 
-Group capstone, The University of Texas at Arlington, Group 2.
+Group capstone, The University of Texas at Arlington, Group 2: Amrit Gautam, Dinesh Chaudhary, Shreenibash Shrestha,
+Sudip Ghorasaini.
+
+**To run it, start with [HOW_TO_RUN.md](HOW_TO_RUN.md)** (quick start); the full guide is under
+[Install and run](#install-and-run) below, and every tool and library is listed in [REQUIREMENTS.md](REQUIREMENTS.md).
 
 | | |
 |---|---|
@@ -36,7 +40,6 @@ flowchart LR
   A --> S2[(Supabase Postgres)]
   A -->|signed links| S3[(Supabase Storage)]
   B -. files via signed links .-> S3
-  G[GitHub Actions] -->|nightly job, checks, backups| A
   P[Android app and<br/>iPhone Shortcut] -->|upload-only token| A
   A --> X[Google Health, USDA FoodData Central,<br/>Open Food Facts, NPI Registry, Brevo email]
 ```
@@ -60,40 +63,45 @@ presentation/    The final presentation
 
 ## Install and run
 
-To try the website with sample data, you only need Node.js: do steps 1 and 2, then skip to step 5. For the full app
-with the API and a database, do every step.
+| You want to | Do this | You need |
+|---|---|---|
+| Use the finished app | Open https://vital-link-flax.vercel.app | A browser |
+| Try the website with sample data (nothing is saved) | [Option A](#option-a-website-only) | Git, Node.js |
+| Run everything: website, API and database | [Option B](#option-b-the-full-app) | Git, Node.js, Java 25, Docker |
 
-### 1. Install the tools
+Commands marked **Windows** are for PowerShell. No online accounts or API keys are needed to run it locally.
+
+### Install the tools
 
 | Tool | Version | Needed for |
 |---|---|---|
 | Git | any current | Getting the code |
-| Node.js (includes npm) | 20 or newer | The website |
-| Java JDK | 25 | The API |
-| Docker with Compose | current | The local database and mail catcher |
-| Python (optional) | 3.12 or newer | Only the helper scripts, see below |
+| Node.js (includes npm) | 22 or newer | The website |
+| Java JDK | 25 | The API (Option B) |
+| Docker with Compose | current | The local database and mail catcher (Option B) |
 
-You don't need to install Maven or PostgreSQL: the Maven wrapper and Docker provide them. All other packages install
-automatically.
+Maven and PostgreSQL aren't needed: the Maven wrapper and Docker provide them.
 
-**Windows** (PowerShell):
+**Windows:**
 
 ```powershell
-winget install Git.Git OpenJS.NodeJS.LTS EclipseAdoptium.Temurin.25.JDK Docker.DockerDesktop
+winget install --id Git.Git -e
+winget install --id OpenJS.NodeJS.LTS -e
+winget install --id EclipseAdoptium.Temurin.25.JDK -e
+winget install --id Docker.DockerDesktop -e
 ```
 
-Restart the terminal afterwards, then start Docker Desktop. Prefer no Docker Desktop? Run `wsl --install -d Ubuntu`,
-install Docker Engine inside Ubuntu using the Linux commands below, and run `docker compose up` from there (the project
-is under `/mnt/c/...`). Keep that terminal open, because WSL stops the database when nothing is using it.
+Open a new terminal afterwards and start Docker Desktop. To use Docker without Docker Desktop, see
+[Docker inside WSL](#docker-inside-wsl).
 
 **macOS** (with [Homebrew](https://brew.sh)):
 
 ```bash
 brew install git node
-brew install --cask temurin docker
+brew install --cask temurin@25 docker-desktop
 ```
 
-Then open Docker from Applications. If `java -version` doesn't show 25, install JDK 25 from https://adoptium.net.
+Then open Docker from Applications.
 
 **Linux** (Ubuntu or Debian):
 
@@ -103,28 +111,72 @@ curl -fsSL https://get.docker.com | sudo sh
 sudo usermod -aG docker $USER
 ```
 
-Log out and back in so Docker works without `sudo`. Install Node.js 20+ from https://nodejs.org and JDK 25 from
+Log out and back in so Docker works without `sudo`. Install Node.js from https://nodejs.org and JDK 25 from
 https://adoptium.net, because the versions in `apt` may be too old.
 
-Check all of them:
+**Check them** (any system). With Docker inside WSL, run the last one in Ubuntu:
 
-```bash
-git --version && node -v && java -version && docker compose version
+```
+git --version
+node -v
+java -version
+docker compose version
 ```
 
-### 2. Get the code
+### Required packages
 
-```bash
+You don't install these one by one. The commands in the steps below install them all, at the versions fixed in
+`package-lock.json` and `backend/pom.xml`.
+
+| Installed by | Packages |
+|---|---|
+| `npm install` (website) | react and react-dom 19.2.3, react-router-dom 6.30.6, @supabase/supabase-js 2.118.0, qrcode 1.5.4, @fontsource/inter and @fontsource/roboto-mono 5.3.0 |
+| `npm install` (build and tests) | vite 5.4.21, @vitejs/plugin-react 4.7.0, vite-plugin-svgr 4.5.0, typescript 5.9.3, vitest 3.2.7, openapi-typescript 7.13.0, @types/react 19.2.18, @types/react-dom 19.2.7, @types/qrcode 1.5.6 |
+| `mvnw` (API) | Spring Boot 4.1.2 (Web MVC, Validation, JDBC, Flyway, Mail), PostgreSQL driver, flyway-database-postgresql, spring-security-crypto, nimbus-jose-jwt 10.10, springdoc-openapi 3.1.1 |
+| `mvnw` (build and tests) | Maven 3.9.16, Spring Boot Test, JaCoCo 0.8.15, Spotless 3.10.4 with palantir-java-format 2.102.0 |
+| `docker compose up` | postgres:16-alpine, axllent/mailpit:v1.27 |
+| `pip` (optional scripts) | playwright 1.48 or newer, plus its Chromium |
+| GitHub Actions (Android app only) | JDK 17, Gradle 8.11.1, Android Gradle plugin 8.10.1, Kotlin 2.1.0, Android SDK 36, Health Connect client 1.1.0, WorkManager 2.10.0, Guava 33.3.1, activity-ktx 1.9.3, JUnit 4.13.2, org.json 20240303 |
+
+You also need:
+
+- An internet connection for the first install.
+- A current browser. Pairing Bluetooth devices needs Chrome or Edge.
+- Free local ports 5173 (website), 8000 (API), 5432 (database), 1025 and 8025 (Mailpit).
+
+What each package is for is in [REQUIREMENTS.md](REQUIREMENTS.md).
+
+### Option A: website only
+
+```
+git clone https://github.com/zeutonx/VitalLink.git
+cd VitalLink
+npm install
+npm run web
+```
+
+Open http://localhost:5173. Press Ctrl+C in the terminal to stop it. Sample data is used as long as
+`apps/web/.env.local` doesn't exist.
+
+### Option B: the full app
+
+It runs as three parts, each in its own terminal: the database, the API and the website.
+
+#### 1. Get the code
+
+```
 git clone https://github.com/zeutonx/VitalLink.git
 cd VitalLink
 npm install
 ```
 
-Run `npm install` from the repository root only.
+Run `npm install` in the repository root only, never inside `apps/` or `packages/`.
 
-### 3. Create the settings files
+#### 2. Create the settings files (once)
 
-**Windows** (PowerShell):
+In the repository root:
+
+**Windows:**
 
 ```powershell
 copy backend\.env.example backend\.env
@@ -138,58 +190,79 @@ cp backend/.env.example backend/.env
 cp apps/web/.env.example apps/web/.env.local
 ```
 
-Open `backend/.env` and replace `change-me` with a password of your choice, in both `POSTGRES_PASSWORD` and
-`DATABASE_URL`. Also set `DEV_JWT_SECRET` to a random string of 32 or more characters.
+Edit `backend/.env`:
 
-### 4. Start the database and API
+| Setting | Change it to |
+|---|---|
+| `POSTGRES_PASSWORD` | A database password you choose. Use only letters and numbers, because it also goes in a URL |
+| `DATABASE_URL` | Replace `change-me` with that same password |
+| `DEV_JWT_SECRET` | A random string of 32 or more characters (the command below prints one) |
 
-Use two terminals, both in the `backend` folder. In the first, start PostgreSQL and the Mailpit mail catcher and leave
-it running:
+```
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
 
-```bash
+Leave everything else as it is. `apps/web/.env.local` already points at the local API. Git ignores both files.
+
+#### 3. Terminal 1: the database
+
+```
+cd backend
 docker compose up
 ```
 
-In the second, start the API. The first run downloads its dependencies, which takes a few minutes.
+Wait for `database system is ready to accept connections` and leave it running.
+
+#### 4. Terminal 2: the API
 
 **Windows:**
 
 ```powershell
+cd backend
 .\mvnw.cmd spring-boot:run
 ```
 
 **macOS and Linux:**
 
 ```bash
+cd backend
 ./mvnw spring-boot:run
 ```
 
-The API is ready when http://localhost:8000/ready says `ready`.
+The first run downloads libraries and takes a few minutes. The API creates the database tables itself. It's ready when
+http://localhost:8000/ready shows `{"status":"ready"}`. Leave it running.
 
-### 5. Start the website
+#### 5. Terminal 3: the website
 
-In a third terminal, from the repository root:
+In the repository root:
 
-```bash
+```
 npm run web
 ```
 
-Open http://localhost:5173. Without `apps/web/.env.local` it shows sample data and saves nothing.
-
-### Local addresses
+Open http://localhost:5173, choose **Create Account** and sign up, or load the [demo account](#demo-account).
 
 | Address | What it is |
 |---|---|
 | http://localhost:5173 | The website |
 | http://localhost:8000/docs | API explorer (Swagger UI) |
-| http://localhost:8025 | Mailpit: emails sent locally, such as password resets, land here |
+| http://localhost:8025 | Mailpit: emails sent locally, such as password resets |
 
-### Optional: a demo account full of data
+#### Next time
 
-With the database running, do this in the `backend` folder. It creates `demo@example.com` with 90 days of data, then
-sets its password. Choose a password of 12 or more characters with a number and a symbol.
+Steps 1 and 2 are done once. After that, start terminals 1, 2 and 3 in that order. To update, run `git pull` and then
+`npm install`, and restart the API.
 
-**Windows** (PowerShell):
+To stop, press Ctrl+C in each terminal. Your data is kept. To delete the local database and start again, run
+`docker compose down -v` in `backend`; **this erases all local data**.
+
+### Demo account
+
+Optional. Creates `demo@example.com` with 90 days of data. Start the API once first, so the tables exist, and keep the
+database running. Running it again replaces the demo account's data. The password needs 12 or more characters with a
+number and a symbol.
+
+**Windows** (in `backend`):
 
 ```powershell
 .\mvnw.cmd -q compile exec:java "-Dexec.mainClass=com.vitallink.api.tools.DemoSeed"
@@ -197,33 +270,52 @@ $env:VITALLINK_PASSWORD = "choose-a-password-1!"
 .\mvnw.cmd -q compile exec:java "-Dexec.mainClass=com.vitallink.api.tools.SetPassword" "-Dexec.args=demo@example.com"
 ```
 
-**macOS and Linux:**
+**macOS and Linux** (in `backend`):
 
 ```bash
 ./mvnw -q compile exec:java -Dexec.mainClass=com.vitallink.api.tools.DemoSeed
 VITALLINK_PASSWORD='choose-a-password-1!' ./mvnw -q compile exec:java -Dexec.mainClass=com.vitallink.api.tools.SetPassword -Dexec.args=demo@example.com
 ```
 
-Then sign in at http://localhost:5173/sign-in. You can also just create your own account there; its emails appear in
-Mailpit.
+Then sign in at http://localhost:5173/sign-in.
 
-### Optional: run the tests
+### Docker inside WSL
 
-With the database running:
+For Windows without Docker Desktop:
 
-| Tests | Windows | macOS and Linux |
-|---|---|---|
-| Website (repository root) | `npm test` | `npm test` |
-| API (`backend` folder) | `.\mvnw.cmd test` | `./mvnw test` |
+1. Run `wsl --install -d Ubuntu`, restart if asked, and open Ubuntu.
+2. In Ubuntu, install Docker with the three Linux commands above, then close and reopen Ubuntu.
+3. In place of step 3, run Docker in Ubuntu from the project's `backend` folder. Windows drives are under `/mnt`, so
+   `C:\Projects\VitalLink` is `/mnt/c/Projects/VitalLink`:
 
-### Optional: helper scripts (Python)
+```bash
+cd /mnt/c/Projects/VitalLink/backend
+docker compose up
+```
 
-The app doesn't need Python. It's only for regenerating icons (`scripts/write-icons.py`, no packages needed) and taking
-screenshots (`scripts/shoot.py`), which needs:
+Keep that window open: WSL shuts down, and the database with it, when nothing is using it. Everything else runs in
+PowerShell as usual.
+
+### Run the tests
+
+| Tests | Where | Windows | macOS and Linux |
+|---|---|---|---|
+| Website unit tests | Repository root | `npm test` | `npm test` |
+| Website type check | Repository root | `npm run typecheck` | `npm run typecheck` |
+| API tests | `backend` | `.\mvnw.cmd test` | `./mvnw test` |
+
+API tests use a separate database (`vitallink_test`). Start the database first: without it, tests that need it are
+skipped.
+
+### Helper scripts (Python)
+
+Optional, and not needed to run the app. They need Python 3.12 or newer. `scripts/write-icons.py` regenerates icons and
+needs no packages. `scripts/shoot.py` takes screenshots and needs:
 
 **Windows:**
 
 ```powershell
+$env:PYTHONUTF8 = "1"
 py -m pip install -r scripts\requirements.txt
 py -m playwright install chromium
 ```
@@ -235,20 +327,26 @@ python3 -m pip install -r scripts/requirements.txt
 python3 -m playwright install chromium
 ```
 
-On Windows, run `$env:PYTHONUTF8 = "1"` first when running these scripts.
-
 ### Common problems
 
 | Problem | Fix |
 |---|---|
+| `npm.ps1 cannot be loaded because running scripts is disabled` (Windows) | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, or use Command Prompt |
+| `docker` isn't recognized, or it can't connect to the Docker daemon | Start Docker Desktop. With Docker inside WSL, run Docker commands in Ubuntu |
+| Docker permission denied (Linux, WSL) | Log out and back in after `usermod` |
+| `set in .env` error from Docker | `backend/.env` is missing: do step 2, and run Docker from `backend` |
+| `DATABASE_URL isn't set` | `backend/.env` is missing, or the API wasn't started from `backend` |
+| API says it can't connect to the database | Check that terminal 1 is running and `DATABASE_URL` uses `127.0.0.1` |
+| `password authentication failed` | The passwords in `POSTGRES_PASSWORD` and `DATABASE_URL` must match. Docker keeps the first one it was started with; to change it, run `docker compose down -v` (erases local data) |
+| `Unsupported class file`, `release version 25 not supported` | `java -version` must show 25, and `JAVA_HOME`, if set, must point at JDK 25 |
 | `mvnw: Permission denied` (macOS, Linux) | `chmod +x mvnw` |
-| API says it can't connect to the database | Check `docker compose up` is running, and that `DATABASE_URL` uses `127.0.0.1` and the same password as `POSTGRES_PASSWORD` |
-| `Unsupported class file` or Java version errors | `java -version` must show 25 |
-| Port 5432, 8000 or 5173 already in use | Stop whatever is using it, or change `POSTGRES_PORT` in `backend/.env` and `DATABASE_URL` to match |
-| Docker permission denied (Linux) | Log out and back in after `usermod` |
+| Port 5432 already in use | Change `POSTGRES_PORT` in `backend/.env`, and the port in `DATABASE_URL` to match |
+| Port 5173 already in use | Stop the other program. If Vite moves to another port, the API refuses its requests |
+| Port 8000 already in use | Stop the other program, or set `PORT` in `backend/.env` and the same port in `VITE_API_URL` (`apps/web/.env.local`) |
+| The website shows sample data and doesn't save | `apps/web/.env.local` is missing: do step 2, then restart `npm run web` |
 
-These steps were run on Windows, with Docker inside WSL Ubuntu. The macOS, Linux and Docker Desktop commands are
-standard but haven't been run on those setups, so please report anything that differs.
+These steps were run on Windows 11 with Docker inside WSL Ubuntu, in an existing checkout. Fresh installs and the macOS,
+Linux and Docker Desktop commands haven't been run.
 
 ## Everyday commands
 
@@ -304,7 +402,7 @@ Devices › Add a device. Sending the same readings again updates them instead o
 | **iPhone (Apple Health)** | An Apple Shortcut on the phone sends the last 2 days every night with an upload-only key from the website. No app needed |
 | **Apple Health export** | Upload `export.zip` from the Health app, for the full history |
 | **Android phone** | The VitalLink Sync app reads Health Connect (Samsung Health, Google Fit and others) every 3 hours. Link it with a one-time code from the website |
-| **Fitbit or Pixel Watch** | Connect a Google account once (Google Health API); it syncs every night and on Sync now |
+| **Fitbit or Pixel Watch** | Connect a Google account once (Google Health API); it syncs on Sync now, and whenever the nightly job is run by hand |
 | **Bluetooth** | Pair a strap, cuff, scale, oximeter or glucose meter in Chrome or Edge |
 | **CSV or typed readings** | A file of `start,metric,value`, or Add Reading |
 
