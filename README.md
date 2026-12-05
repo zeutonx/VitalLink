@@ -59,6 +59,7 @@ backend/         The API (Java 25, Spring Boot 4.1, PostgreSQL, Flyway)         
 android/         VitalLink Sync, the Android helper app (Health Connect)          → android/README.md
 scripts/         Icon generator and the screenshot tool
 presentation/    The final presentation
+VitalLink_Final_Report.docx / .pdf   The final project report (INSY 4325)
 ```
 
 ## Install and run
@@ -278,6 +279,12 @@ VITALLINK_PASSWORD='choose-a-password-1!' ./mvnw -q compile exec:java -Dexec.mai
 ```
 
 Then sign in at http://localhost:5173/sign-in.
+
+### Sharing between two local accounts
+
+Shares only reach a confirmed email. Online, Supabase confirms it at sign-up. Locally, the person receiving a share
+confirms it by choosing **Forgot password?** on the sign-in page, opening the email at http://localhost:8025 (Mailpit)
+and setting a password from the link. Their **Family** page then shows the person who shared.
 
 ### Docker inside WSL
 

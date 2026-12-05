@@ -147,8 +147,8 @@ provider or admin interface anywhere.
 
 Diagrams are Mermaid, so GitHub and VS Code render them inline.
 
-`docs/VitalLink_Backend_Report.docx` (and its PDF) is the 15 Oct 2026 report on the Python build of
-phases 1–5b. The Markdown docs above describe the current Java build; regenerate the report from them.
+The final project report (problem domain, UI design, class and database diagrams, implementation) is
+`VitalLink_Final_Report.docx` (and its PDF) in the repository root. It describes the current Java build.
 
 ## Stack (all free tier)
 
