@@ -139,16 +139,18 @@ export async function loadDashboard(api: VitalLinkClient): Promise<DashboardVM> 
   const metrics: MetricCardVM[] = dash.metrics.map((m) => {
     const meta = METRIC_META[m.metric] ?? { label: m.metric, short: m.metric, accent: "dataComparison" as ColorToken };
     const sameDay = m.latest_at && dayKey(m.latest_at, tz) === dayKey(now, tz);
+    // Weight follows Settings › Units, as on My Health (the API sends kg).
+    const inPounds = m.unit === "kg" && me.units === "imperial";
     const value =
       m.metric === "blood_pressure" && bpLatest
         ? `${bpLatest.systolic}/${bpLatest.diastolic}`
-        : m.latest === null ? "N/A" : String(m.latest);
+        : m.latest === null ? "N/A" : String(inPounds ? Math.round(m.latest * 22.0462) / 10 : m.latest);
     return {
       key: m.metric,
       label: meta.label,
       shortLabel: meta.short,
       value,
-      unit: UNIT_LABEL[m.unit] ?? m.unit,
+      unit: inPounds ? "lb" : UNIT_LABEL[m.unit] ?? m.unit,
       accent: meta.accent,
       // Weight shows a trend word rather than a clinical range, as in the design.
       chip: rangeChip(m.range, m.metric === "weight" ? "Steady" : undefined),

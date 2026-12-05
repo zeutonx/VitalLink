@@ -89,7 +89,18 @@ export function Records() {
                       <button type="button" className={cx("vl-label-m", s.view)} onClick={() => setEditing(r.id)} aria-label={`Edit details of ${r.title}`}>
                         Edit
                       </button>
-                      <Link to={r.href} className={cx("vl-label-m", s.view)}>View</Link>
+                      {r.href ? (
+                        <Link to={r.href} className={cx("vl-label-m", s.view)}>View</Link>
+                      ) : r.canDownload ? (
+                        <button
+                          type="button"
+                          className={cx("vl-label-m", s.view)}
+                          aria-label={`Download ${r.title}`}
+                          onClick={() => api.recordDownloadUrl(r.id).then((url) => url && window.open(url, "_blank", "noopener"), (e: Error) => alert(e.message))}
+                        >
+                          Download
+                        </button>
+                      ) : null}
                     </span>
                   </td>
                 </tr>

@@ -147,10 +147,17 @@ export async function loadHealthOverview(api: VitalLinkClient): Promise<HealthOv
   const tz = me.timezone;
   const now = api.now();
   const byKey = new Map(o.readings.map((r) => [r.metric, r]));
-  const monitors = o.sources.filter((s) => /scale|oximeter|dexcom|monitor/i.test(s.name)).length;
+  // Name the person's own sources: "Apple Watch, iPhone and 3 home monitors", or none yet.
+  const isMonitor = (name: string) => /scale|oximeter|dexcom|monitor/i.test(name);
+  const monitors = o.sources.filter((s) => isMonitor(s.name)).length;
+  const named = o.sources.filter((s) => !isMonitor(s.name)).map((s) => s.name.replace(/ (Series )?\d+$/, ""));
+  const parts = [...named, ...(monitors ? [`${monitors} home monitor${monitors === 1 ? "" : "s"}`] : [])];
+  const syncing = parts.length === 0
+    ? "no devices connected yet"
+    : `syncing from ${parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`}`;
   const ring = (label: string, [v, g]: [number, number], unit: string, color: ColorToken) => ({ label, value: String(v), goal: `/ ${g} ${unit}`, fraction: Math.min(1, v / g), color });
   return {
-    subtitle: `${longDate(now, tz)} · syncing from Apple Watch, iPhone and ${monitors} home monitors`,
+    subtitle: `${longDate(now, tz)} · ${syncing}`,
     rings: [ring("MOVE", o.rings.move, "kcal", "dataActivity"), ring("EXERCISE", o.rings.exercise, "min", "dataHeartRate"), ring("STAND", o.rings.stand, "hr", "dataBloodOxygen")],
     ringsSource: `Synced from ${o.rings.source} · ${ago(o.rings.synced_at, now).replace(" min ", " minutes ")}`,
     sections: o.sections.map((s) => ({ title: s.title, sources: s.sources, cards: s.metrics.map((k) => byKey.get(k)).filter((r): r is Reading => !!r).map((r) => card(r, now, tz)) })),

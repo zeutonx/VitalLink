@@ -54,6 +54,8 @@ Supabase service key lives only in Render secrets.
 
 - Supabase Auth issues the tokens. Email confirmation is **on**, because shares match on email and an
   unconfirmed address must not be able to claim one. Password, Google and Apple sign-in are supported.
+  Local email/password accounts (no Supabase) confirm their email by following a password-reset link,
+  which proves the address, or by signing in with Google.
 - The API verifies the signature (JWKS, cached 10 min, refetched on an unknown `kid`), issuer,
   audience and expiry on every request.
 - MFA: Supabase TOTP (free). Settings › Two-factor shows whether a factor is enrolled. Deleting the

@@ -43,16 +43,21 @@ async function week(api: VitalLinkClient) {
 export async function loadNutritionWeek(api: VitalLinkClient): Promise<NutritionWeekVM> {
   const { tz, dates, days } = await week(api);
   const goal = days[days.length - 1].kcal_goal;
-  const avg = (f: (d: NutritionDay) => number) => days.reduce((n, d) => n + f(d), 0) / days.length;
+  // Food averages and totals cover the days with meals logged: a day nobody logged isn't a 0 kcal day.
+  const logged = days.filter((d) => d.meals.length > 0);
+  const avg = (list: NutritionDay[], f: (d: NutritionDay) => number) =>
+    list.length ? thousands(list.reduce((n, d) => n + f(d), 0) / list.length) : "N/A";
+  const per = logged.length === 7 ? "a day" : `a day · ${logged.length} of 7 days logged`;
   const max = Math.max(goal * 1.15, ...days.map((d) => d.kcal));
   const onTarget = days.filter((d) => within(d.kcal, d.kcal_goal)).length;
-  const consumed = days.reduce((n, d) => n + d.kcal, 0);
+  const consumed = logged.reduce((n, d) => n + d.kcal, 0);
+  const planned = logged.reduce((n, d) => n + d.kcal_goal, 0);
   return {
     stats: [
-      stat("kcal", "Average", thousands(avg((d) => d.kcal)), "kcal", `a day · goal ${thousands(goal)}`, "macroCarbs"),
-      stat("protein", "Protein", thousands(avg((d) => d.protein_g)), "g", `a day · goal ${days[6].goals.protein_g} g`, "macroProtein"),
+      stat("kcal", "Average", avg(logged, (d) => d.kcal), "kcal", logged.length === 7 ? `a day · goal ${thousands(goal)}` : per, "macroCarbs"),
+      stat("protein", "Protein", avg(logged, (d) => d.protein_g), "g", logged.length === 7 ? `a day · goal ${days[6].goals.protein_g} g` : per, "macroProtein"),
       stat("target", "On target", String(onTarget), "of 7", "days within 10%", "goalOnTrack"),
-      stat("water", "Water", litres(avg((d) => d.water_ml)), "L", `a day · goal ${litres(days[6].water_goal_ml)} L`, "dataRespiratory"),
+      stat("water", "Water", litres(days.reduce((n, d) => n + d.water_ml, 0) / days.length), "L", `a day · goal ${litres(days[6].water_goal_ml)} L`, "dataRespiratory"),
     ],
     bars: days.map((d, i) => ({ key: dates[i], label: weekday(noonIso(dates[i]), tz), value: thousands(d.kcal), fraction: d.kcal / max, onTarget: within(d.kcal, d.kcal_goal) })),
     goalFraction: goal / max,
@@ -67,8 +72,8 @@ export async function loadNutritionWeek(api: VitalLinkClient): Promise<Nutrition
       .reverse(),
     totals: [
       { label: "Consumed", value: `${thousands(consumed)} kcal` },
-      { label: "Goal", value: `${thousands(goal * 7)} kcal` },
-      { label: consumed <= goal * 7 ? "Under goal" : "Over goal", value: `${thousands(Math.abs(goal * 7 - consumed))} kcal` },
+      { label: logged.length === 7 ? "Goal" : `Goal for ${logged.length} logged day${logged.length === 1 ? "" : "s"}`, value: `${thousands(planned)} kcal` },
+      { label: consumed <= planned ? "Under goal" : "Over goal", value: `${thousands(Math.abs(planned - consumed))} kcal` },
     ],
   };
 }

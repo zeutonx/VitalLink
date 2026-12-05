@@ -305,7 +305,12 @@ public class PasswordAuth implements UserData {
                 .param("u", id)
                 .update();
         setPassword(id, password);
-        return sessionFor(id, false);
+        // Following the emailed link proves the address, so it counts as email confirmation (as Google does).
+        // Local accounts have no other way to confirm, and shares only reach a confirmed email.
+        jdbc.sql("UPDATE vitallink.users SET email_confirmed_at = now() WHERE id = :u AND email_confirmed_at IS NULL")
+                .param("u", id)
+                .update();
+        return sessionFor(id, true);
     }
 
     // ---------------------------------------------------------------- change password

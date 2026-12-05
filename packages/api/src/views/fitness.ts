@@ -196,11 +196,71 @@ export interface NutritionVM {
 
 const litres = (ml: number) => (ml / 1000).toFixed(1);
 
+/** 7,700 kcal of stored energy is about 1 kg of body weight. */
+const KCAL_PER_KG = 7700;
+/** A day's balance counts as on track within this many kg a week of the plan (about 275 kcal a day). */
+const ON_TRACK_KG = 0.25;
+
+/** "558 remaining", or "300 over" once the goal is passed. */
+export const kcalLeft = (eaten: number, goal: number) =>
+  eaten <= goal ? `${thousands(goal - eaten)} remaining` : `${thousands(eaten - goal)} over`;
+
+/** "lose 0.4 kg a week", "gain 1.1 lb a week", "keep your weight steady". */
+const weightPlan = (kgPerWeek: number, units: Units) => {
+  if (kgPerWeek === 0) return "keep your weight steady";
+  const v = Math.abs(kgPerWeek) * (units === "imperial" ? 2.20462 : 1);
+  return `${kgPerWeek < 0 ? "lose" : "gain"} ${Math.round(v * 100) / 100} ${units === "imperial" ? "lb" : "kg"} a week`;
+};
+
+/**
+ * Energy balance for a day: food in minus resting and active burn. Today is still going, so the resting
+ * burn counts only the part of the day that has passed (or up to the latest meal logged, if later); otherwise
+ * every morning would look like a large deficit. On track = the balance so far is within 0.25 kg a week
+ * (about 275 kcal a day, scaled to the part of the day passed) of the person's weekly plan for that part of
+ * the day (0 = keep weight steady).
+ */
+export function energyBalance(
+  n: { date: string; kcal: number; base_burn_kcal: number | null; active_burn_kcal: number; weekly_target_kg: number; meals: { eaten_at: string }[] },
+  nowIso: string,
+  units: Units,
+) {
+  const start = Date.parse(n.date);
+  const latest = Math.max(Date.parse(nowIso), ...n.meals.map((m) => Date.parse(m.eaten_at)));
+  const dayFraction = Math.min(1, Math.max(0, (latest - start) / 86400000));
+  const today = dayFraction < 1;
+  const base = n.base_burn_kcal === null ? null : Math.round(n.base_burn_kcal * dayFraction);
+  const net = n.kcal - (base ?? 0) - n.active_burn_kcal;
+  // The plan's balance for the same part of the day, and the leeway around it.
+  const plan = n.weekly_target_kg;
+  const perDayKcal = (kgPerWeek: number) => (kgPerWeek * KCAL_PER_KG) / 7;
+  const planned = perDayKcal(plan) * dayFraction;
+  const leeway = perDayKcal(ON_TRACK_KG) * dayFraction;
+  const diff = net - planned;
+  const onTarget = Math.abs(diff) <= leeway;
+  const what = net === 0 ? "an even balance" : `a ${thousands(Math.abs(net))} kcal ${net < 0 ? "deficit" : "surplus"}`;
+  const verdict = onTarget
+    ? `on track to ${weightPlan(plan, units)}`
+    : plan === 0
+      ? `while your plan is to ${weightPlan(plan, units)}`
+      : Math.sign(net) !== Math.sign(plan) && Math.abs(net) > leeway
+        ? `the opposite of your plan to ${weightPlan(plan, units)}`
+        : `${Math.sign(diff) === Math.sign(plan) ? "faster" : "slower"} than your plan to ${weightPlan(plan, units)}`;
+  return {
+    base,
+    baseLabel: today ? "Base burn so far" : "Base burn",
+    net,
+    onTarget,
+    note:
+      base === null
+        ? "Add your height, weight, birth date and sex in Settings to estimate your energy balance."
+        : `${today ? "So far today" : "That day"}: ${what}, ${verdict}.`,
+  };
+}
+
 export async function loadNutrition(api: VitalLinkClient): Promise<NutritionVM> {
   const [me, data] = await Promise.all([api.me(), api.nutrition()]);
   const n = need(data, "Nutrition");
   const tz = me.timezone;
-  const left = n.kcal_goal - n.kcal;
   const kcal = thousands(n.kcal);
   const goal = thousands(n.kcal_goal);
 
@@ -215,22 +275,22 @@ export async function loadNutrition(api: VitalLinkClient): Promise<NutritionVM> 
     fraction: Math.min(1, v / g),
     color,
   });
-  const net = n.kcal - (n.base_burn_kcal ?? 0) - n.active_burn_kcal;
-  const weeklyKg = (Math.abs(net) * 7) / 7700;
-  const onTarget = Math.sign(net) === Math.sign(n.weekly_target_kg) && weeklyKg >= Math.abs(n.weekly_target_kg) * 0.9;
+  const balance = energyBalance(n, api.now(), me.units ?? "metric");
+  const net = balance.net;
+  const left = kcalLeft(n.kcal, n.kcal_goal);
   const glasses = Math.round(n.water_goal_ml / n.glass_ml);
   const drunk = Math.round(n.water_ml / n.glass_ml);
 
   return {
-    subtitle: `${longDate(n.date, tz)} · ${kcal} of ${goal} kcal · ${thousands(left)} remaining`,
+    subtitle: `${longDate(n.date, tz)} · ${kcal} of ${goal} kcal · ${left}`,
     stats: [
-      { key: "kcal", label: "Calories", value: kcal, unit: `/ ${goal}`, caption: `${thousands(left)} remaining`, accent: "dataNutrition" },
+      { key: "kcal", label: "Calories", value: kcal, unit: `/ ${goal}`, caption: left, accent: "dataNutrition" },
       { key: "protein", label: "Protein", value: String(n.protein_g), unit: "g", caption: `goal ${n.goals.protein_g} g`, accent: "macroProtein" },
       { key: "carbs", label: "Carbs", value: String(n.carbs_g), unit: "g", caption: `goal ${n.goals.carbs_g} g`, accent: "macroCarbs" },
       { key: "fat", label: "Fat", value: String(n.fat_g), unit: "g", caption: `goal ${n.goals.fat_g} g`, accent: "macroFat" },
       { key: "water", label: "Water", value: litres(n.water_ml), unit: "L", caption: `goal ${litres(n.water_goal_ml)} L`, accent: "dataBloodOxygen" },
     ],
-    ring: { fraction: Math.min(1, n.kcal / n.kcal_goal), value: kcal, goal: `/ ${goal}`, remaining: `${thousands(left)} kcal remaining` },
+    ring: { fraction: n.kcal_goal > 0 ? Math.min(1, n.kcal / n.kcal_goal) : 0, value: kcal, goal: `/ ${goal}`, remaining: left.replace(/ (remaining|over)$/, " kcal $1") },
     // Nothing logged yet: no split to show (and no division by zero).
     split: energyTotal
       ? [
@@ -251,20 +311,18 @@ export async function loadNutrition(api: VitalLinkClient): Promise<NutritionVM> 
       return {
         id: m.id,
         title: `${m.name} · ${timeOfDay(m.eaten_at, tz)}`,
-        items: items[0].toUpperCase() + items.slice(1),
+        items: items ? items[0].toUpperCase() + items.slice(1) : "",
         kcal: `${m.kcal} kcal`,
         macros: `${m.protein_g}P · ${m.carbs_g}C · ${m.fat_g}F`,
       };
     }),
     energy: [
       { label: "Consumed", value: `${kcal} kcal`, color: "dataNutrition" },
-      { label: "Base burn", value: n.base_burn_kcal === null ? "N/A" : `${thousands(n.base_burn_kcal)} kcal`, color: "textSecondary" },
+      { label: balance.baseLabel, value: balance.base === null ? "N/A" : `${thousands(balance.base)} kcal`, color: "textSecondary" },
       { label: "Active burn", value: `${thousands(n.active_burn_kcal)} kcal`, color: "dataActivity" },
-      { label: "Net", value: `${net < 0 ? "−" : "+"}${thousands(Math.abs(net))} kcal`, color: onTarget ? "goalAchieved" : "goalAtRisk" },
+      { label: "Net", value: `${net < 0 ? "−" : "+"}${thousands(Math.abs(net))} kcal`, color: balance.onTarget ? "goalAchieved" : "goalAtRisk" },
     ],
-    energyNote: n.base_burn_kcal === null
-      ? "Add your height, weight, birth date and sex in Settings to estimate your energy balance."
-      : `A ${thousands(Math.abs(net))} kcal ${net < 0 ? "deficit" : "surplus"} is ${onTarget ? "on track" : "off track"} for your ${Math.abs(n.weekly_target_kg)} kg per week target.`,
+    energyNote: balance.note,
     hydration: {
       glasses: Array.from({ length: glasses }, (_, i) => i < drunk),
       caption: `${litres(n.water_ml)} L of ${litres(n.water_goal_ml)} L · ${drunk} of ${glasses} glasses`,

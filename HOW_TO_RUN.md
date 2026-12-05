@@ -77,6 +77,12 @@ Open http://localhost:5173 and choose **Create Account**.
 | http://localhost:8000/docs | API explorer (Swagger UI) |
 | http://localhost:8025 | Mailpit: emails sent locally (password resets) |
 
+**Optional: a demo account with 90 days of data.** See README.md › Demo account (two commands in `backend`).
+
+**Trying sharing between two local accounts:** a share only reaches a confirmed email. Locally, the person
+receiving it confirms by choosing **Forgot password?** on the sign-in page, opening the email in Mailpit
+(http://localhost:8025) and setting a password from the link. The share then shows under **Family**.
+
 ## Run the tests
 
 | Tests | Command | Where |

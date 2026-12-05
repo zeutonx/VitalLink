@@ -85,6 +85,44 @@ class PasswordResetTest extends ApiTest {
     }
 
     @Test
+    void aResetLinkConfirmsTheEmailSoSharesReachIt() {
+        String owner = signUp(email());
+        String viewer = signUp(email());
+        String ownerAuth = "Bearer "
+                + post(null, "/v1/auth/sign-in", Map.of("email", owner, "password", PASSWORD))
+                        .at("/access_token")
+                        .asString();
+        Map<String, Object> share = new HashMap<>();
+        share.put("email", viewer);
+        share.put("label", "Dr. Sudip Ghorasaini");
+        share.put("kind", "doctor");
+        share.put("scopes", java.util.List.of("activity"));
+        assertThat(post(ownerAuth, "/v1/me/shares", share).status()).isEqualTo(201);
+
+        // A password sign-up isn't confirmed, so the share waits.
+        String before = "Bearer "
+                + post(null, "/v1/auth/sign-in", Map.of("email", viewer, "password", PASSWORD))
+                        .at("/access_token")
+                        .asString();
+        assertThat(get(before, "/v1/me/shared-with-me").body().size()).isZero();
+
+        // Following the emailed reset link proves the address; the share arrives, and stays on later sign-ins.
+        post(null, "/v1/auth/forgot-password", Map.of("email", viewer));
+        Res reset = post(
+                null, "/v1/auth/reset-password", Map.of("token", sentToken(viewer), "password", "New-password-2026!"));
+        assertThat(reset.status()).as(reset.text()).isEqualTo(200);
+        assertThat(get("Bearer " + reset.at("/access_token").asString(), "/v1/me/shared-with-me")
+                        .body()
+                        .size())
+                .isEqualTo(1);
+        String later = "Bearer "
+                + post(null, "/v1/auth/sign-in", Map.of("email", viewer, "password", "New-password-2026!"))
+                        .at("/access_token")
+                        .asString();
+        assertThat(get(later, "/v1/me/shared-with-me").body().size()).isEqualTo(1);
+    }
+
+    @Test
     void unknownEmailsGetTheSameAnswerAndNoEmail() {
         String nobody = email();
         assertThat(post(null, "/v1/auth/forgot-password", Map.of("email", nobody))

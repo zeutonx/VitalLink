@@ -30,8 +30,10 @@ export interface RecordRowVM {
   typeLabel: string;
   date: string;
   shared: boolean;
-  /** Opens the Document Viewer. */
-  href: string;
+  /** Opens the Document Viewer, which shows lab panels; null for other records. */
+  href: string | null;
+  /** The record has an uploaded file, so the row offers Download instead. */
+  canDownload: boolean;
 }
 
 export interface RecordsVM {
@@ -63,7 +65,8 @@ export async function loadRecords(api: VitalLinkClient): Promise<RecordsVM> {
         typeLabel: TYPE_LABEL[x.type][1],
         date: date(x.date, tz),
         shared: !!x.shared_with,
-        href: `/records/${x.id}`,
+        href: x.panel_id ? `/records/${x.id}` : null,
+        canDownload: x.file?.status === "attached",
       };
     }),
     shares: r.shares.map((s) => {

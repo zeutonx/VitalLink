@@ -52,7 +52,8 @@ export const training: Training = {
 };
 
 export const nutrition: NutritionDay = {
-  date: "2026-09-13T08:45:00-05:00",
+  // Start of the local day, as the API sends it.
+  date: "2026-09-13T00:00:00-05:00",
   kcal: 1842,
   kcal_goal: 2400,
   protein_g: 128,
