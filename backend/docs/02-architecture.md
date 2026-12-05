@@ -106,7 +106,7 @@ Rate limiting: 60 ingest / 3,000 other requests per user per hour (`core/web/Rat
 |---|---|---|
 | IDs | UUIDv7 for every exposed id; composite keys for `health_readings`; identity bigint for `audit_log` and `ingest_batches` | Not enumerable, and time-ordered for btree locality |
 | Time | `timestamptz` UTC in the DB; user IANA timezone on `users`; day grouping in the user's zone | "Today" for a Dallas user runs midnight to midnight Central |
-| Units | SI in the DB (m, kg, °C, ml); the API returns SI; view-models convert per `profiles.units` | Fixes the km vs miles mix noted in CLAUDE.md |
+| Units | SI in the DB (m, kg, °C, ml); the API returns SI; view-models convert per `profiles.units` | Fixes the km vs miles mix in the design |
 | Display strings | The API returns data, and `packages/api` view-models format it. Exceptions are fields the types already define as server text (`detail`, `assessment`, insight `text`) | Same contract as the mock |
 | Enums | Postgres enums for closed sets; a lookup table for the metric catalogue (grows, carries ranges) | Bad values are rejected by the DB |
 | Soft delete | None. Deletes are hard and cascade from `users`. Lifecycle states where a row stays visible (`status`) | No `deleted_at` leak risk |

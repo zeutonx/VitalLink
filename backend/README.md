@@ -5,12 +5,10 @@ monolith) serves the web portal: accounts with export and delete, the health cor
 (sync ingest, series, dashboard, devices, My Health overview and seven tabs), sharing with the consent
 engine and the append-only audit log, training, nutrition, care (medications and doses, appointments,
 conditions, the emergency medical ID), goals and streaks, records with stored files and lab panels,
-notifications, the health library, the family view, and the nightly job. 239 tests run against a real
-Postgres (80.4% of lines covered). Every frontend screen reads live data.
+notifications, the health library, the family view, and the nightly job. 302 tests run against a real
+Postgres (80.9% of lines covered). Every frontend screen reads live data.
 
-The plan builds on the reviewed design doc
-["VitalLink Backend System Design"](https://claude.ai/code/artifact/d83166e0-f781-45e9-80e8-d0f399be60cf)
-(30 Sep 2026) and adds the domains the finished frontend needs.
+The plan builds on the reviewed backend design (30 Sep 2026) and adds the domains the finished frontend needs.
 
 ## Run locally
 

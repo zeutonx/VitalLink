@@ -112,4 +112,4 @@ so "today at 9:00" is never in the future, whatever time the suite runs.
 - Load tests ran locally (12.1), not yet against Render's free instance (0.1 CPU); rerun LoadCheck there
   after the first deploy.
 - Visual comparison of every live screen against Figma (the screens were compared in mock mode; live
-  data differs from the Figma copy as listed in CLAUDE.md).
+  data differs from the Figma copy as listed in the project notes).

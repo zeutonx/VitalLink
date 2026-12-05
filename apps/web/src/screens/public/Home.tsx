@@ -2,7 +2,7 @@
 // Left out on purpose (conflict with the project's hard constraints, flagged to the owner):
 // the "For Providers" nav item, the "For organisations" footer column, the
 // "HIPAA-aligned" security card, and the testimonials section (blood-bank quotes
-// and unverified endorsements). See CLAUDE.md › Open issues.
+// and unverified endorsements).
 import { Link } from "react-router-dom";
 import type { ColorToken } from "@vitallink/tokens";
 import { Icon, tokenVar, type IconName } from "../../components/Icon";

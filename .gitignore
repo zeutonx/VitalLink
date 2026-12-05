@@ -9,8 +9,8 @@ scratch-ref/
 backend/target/
 backend/.storage/
 
-# Claude Code session files
+# Local tool settings
 .claude/
 
-# Playwright MCP screenshots and logs
+# Browser test screenshots and logs
 .playwright-mcp/

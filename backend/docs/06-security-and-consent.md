@@ -98,7 +98,7 @@ Supabase service key lives only in Render secrets.
   are worded as associations, never as causes.
 - **Legal context.** Outside HIPAA, inside the FTC Health Breach Notification Rule. An unauthorised
   disclosure counts as a breach, and affected users must be told within 60 days. The audit log tells
-  us whose data was touched. Product copy must not claim "HIPAA-aligned" (CLAUDE.md open issue).
+  us whose data was touched. Product copy must not claim "HIPAA-aligned" (an open design issue).
 
 ## 6.6 Guardrail tests (the constraints, as code)
 
