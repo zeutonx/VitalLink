@@ -6,8 +6,8 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * What the app remembers, in its private preferences: the server, the upload token (it can only upload, and
- * removing the phone on the website voids it), the account's email, and how far syncing has got.
+ * What the app remembers, in its private preferences: the server, the phone's token (it uploads readings and keeps
+ * the food log, and removing the phone on the website voids it), the account's email, and how far syncing has got.
  */
 public final class Store {
 

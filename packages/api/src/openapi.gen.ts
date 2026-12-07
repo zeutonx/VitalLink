@@ -54,6 +54,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/phone/meals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Log a meal (same body as /me/meals); calories are worked out from the food and grams. */
+        post: operations["logMeal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/phone/link": {
         parameters: {
             query?: never;
@@ -99,6 +116,23 @@ export interface paths {
         put?: never;
         /** The iPhone Shortcut's readings: lines of start|metric|value|end|unit|source (a header first), the last 2 days. Stored as Apple Health readings; only the last 36 hours are written. */
         post: operations["importShortcut"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/phone/foods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add your own food, per 100 g. */
+        post: operations["createFood"];
         delete?: never;
         options?: never;
         head?: never;
@@ -333,7 +367,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Macros are copied from the food at logging time. */
-        post: operations["logMeal"];
+        post: operations["logMeal_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -450,7 +484,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["createFood"];
+        post: operations["createFood_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1156,6 +1190,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/phone/nutrition/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Today's calories, macros, targets and meals (the account's time zone). */
+        get: operations["today"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/phone/foods/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Foods by name (yours, VitalLink's list, USDA FoodData Central), per 100 g. */
+        get: operations["search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/phone/foods/barcode/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A food by its barcode (Open Food Facts, saved as yours). 404 food_not_found. */
+        get: operations["barcode"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me": {
         parameters: {
             query?: never;
@@ -1366,7 +1451,7 @@ export interface paths {
             cookie?: never;
         };
         /** Every dose scheduled today (dashboard): taken, skipped, due or missed. */
-        get: operations["today"];
+        get: operations["today_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1500,7 +1585,7 @@ export interface paths {
             cookie?: never;
         };
         /** Today's progress on the daily targets and on active goals (dashboard, Activity). */
-        get: operations["today_1"];
+        get: operations["today_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1809,6 +1894,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/phone/meals/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Undo a logged meal. */
+        delete: operations["deleteMeal"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/shares/{id}": {
         parameters: {
             query?: never;
@@ -1852,7 +1954,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["deleteMeal"];
+        delete: operations["deleteMeal_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2028,6 +2130,47 @@ export interface components {
             /** @enum {string} */
             interpretation?: "normal" | "borderline" | "abnormal";
         };
+        ItemIn: {
+            /** Format: uuid */
+            food_id?: string;
+            /** Format: double */
+            quantity_g: number;
+            label?: string;
+            /** Format: double */
+            kcal?: number;
+            /** Format: double */
+            protein_g?: number;
+            /** Format: double */
+            carbs_g?: number;
+            /** Format: double */
+            fat_g?: number;
+            /** Format: double */
+            fibre_g?: number;
+        };
+        MealIn: {
+            /** @enum {string} */
+            slot: "breakfast" | "lunch" | "dinner" | "snack";
+            name?: string;
+            /** Format: date-time */
+            eaten_at: string;
+            items: components["schemas"]["ItemIn"][];
+        };
+        Meal: {
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            /** Format: date-time */
+            eaten_at?: string;
+            items?: string[];
+            /** Format: int32 */
+            kcal?: number;
+            /** Format: int32 */
+            protein_g?: number;
+            /** Format: int32 */
+            carbs_g?: number;
+            /** Format: int32 */
+            fat_g?: number;
+        };
         PhoneLinkIn: {
             code: string;
             device_name?: string;
@@ -2091,6 +2234,41 @@ export interface components {
             from?: string;
             /** Format: date-time */
             to?: string;
+        };
+        FoodIn: {
+            name: string;
+            brand?: string;
+            /** Format: double */
+            serving_g?: number;
+            /** Format: double */
+            kcal: number;
+            /** Format: double */
+            protein_g: number;
+            /** Format: double */
+            carbs_g: number;
+            /** Format: double */
+            fat_g: number;
+            /** Format: double */
+            fibre_g?: number;
+        };
+        FoodOut: {
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            brand?: string;
+            /** Format: double */
+            serving_g?: number;
+            /** Format: double */
+            kcal?: number;
+            /** Format: double */
+            protein_g?: number;
+            /** Format: double */
+            carbs_g?: number;
+            /** Format: double */
+            fat_g?: number;
+            /** Format: double */
+            fibre_g?: number;
+            source?: string;
         };
         SetIn: {
             exercise: string;
@@ -2288,25 +2466,6 @@ export interface components {
             /** Format: double */
             quantity_g: number;
         };
-        FoodOut: {
-            /** Format: uuid */
-            id?: string;
-            name?: string;
-            brand?: string;
-            /** Format: double */
-            serving_g?: number;
-            /** Format: double */
-            kcal?: number;
-            /** Format: double */
-            protein_g?: number;
-            /** Format: double */
-            carbs_g?: number;
-            /** Format: double */
-            fat_g?: number;
-            /** Format: double */
-            fibre_g?: number;
-            source?: string;
-        };
         RecipeItemOut: {
             food?: components["schemas"]["FoodOut"];
             /** Format: double */
@@ -2347,22 +2506,6 @@ export interface components {
             eaten_at?: string;
             /** Format: double */
             servings: number;
-        };
-        Meal: {
-            /** Format: uuid */
-            id?: string;
-            name?: string;
-            /** Format: date-time */
-            eaten_at?: string;
-            items?: string[];
-            /** Format: int32 */
-            kcal?: number;
-            /** Format: int32 */
-            protein_g?: number;
-            /** Format: int32 */
-            carbs_g?: number;
-            /** Format: int32 */
-            fat_g?: number;
         };
         PhoneCodeOut: {
             code?: string;
@@ -2415,31 +2558,6 @@ export interface components {
             /** Format: time-local */
             time?: string;
             days?: number[];
-        };
-        ItemIn: {
-            /** Format: uuid */
-            food_id?: string;
-            /** Format: double */
-            quantity_g: number;
-            label?: string;
-            /** Format: double */
-            kcal?: number;
-            /** Format: double */
-            protein_g?: number;
-            /** Format: double */
-            carbs_g?: number;
-            /** Format: double */
-            fat_g?: number;
-            /** Format: double */
-            fibre_g?: number;
-        };
-        MealIn: {
-            /** @enum {string} */
-            slot: "breakfast" | "lunch" | "dinner" | "snack";
-            name?: string;
-            /** Format: date-time */
-            eaten_at: string;
-            items: components["schemas"]["ItemIn"][];
         };
         WaterIn: {
             /** Format: int32 */
@@ -2514,22 +2632,6 @@ export interface components {
             lifecycle?: "active" | "paused" | "achieved" | "abandoned";
             /** Format: date-time */
             achieved_at?: string;
-        };
-        FoodIn: {
-            name: string;
-            brand?: string;
-            /** Format: double */
-            serving_g?: number;
-            /** Format: double */
-            kcal: number;
-            /** Format: double */
-            protein_g: number;
-            /** Format: double */
-            carbs_g: number;
-            /** Format: double */
-            fat_g: number;
-            /** Format: double */
-            fibre_g?: number;
         };
         ContactIn: {
             name: string;
@@ -3477,6 +3579,30 @@ export interface operations {
             };
         };
     };
+    logMeal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MealIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meal"];
+                };
+            };
+        };
+    };
     link: {
         parameters: {
             query?: never;
@@ -3541,6 +3667,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImportOut"];
+                };
+            };
+        };
+    };
+    createFood: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FoodIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoodOut"];
                 };
             };
         };
@@ -3971,7 +4121,7 @@ export interface operations {
             };
         };
     };
-    logMeal: {
+    logMeal_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -4203,7 +4353,7 @@ export interface operations {
             };
         };
     };
-    createFood: {
+    createFood_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -5632,6 +5782,70 @@ export interface operations {
             };
         };
     };
+    today: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NutritionDay"];
+                };
+            };
+        };
+    };
+    search: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoodOut"][];
+                };
+            };
+        };
+    };
+    barcode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoodOut"];
+                };
+            };
+        };
+    };
     me: {
         parameters: {
             query?: never;
@@ -5919,7 +6133,7 @@ export interface operations {
             };
         };
     };
-    today: {
+    today_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -6091,7 +6305,7 @@ export interface operations {
             };
         };
     };
-    today_1: {
+    today_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -6494,6 +6708,26 @@ export interface operations {
             };
         };
     };
+    deleteMeal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     revokeShare: {
         parameters: {
             query?: never;
@@ -6534,7 +6768,7 @@ export interface operations {
             };
         };
     };
-    deleteMeal: {
+    deleteMeal_1: {
         parameters: {
             query?: never;
             header?: never;

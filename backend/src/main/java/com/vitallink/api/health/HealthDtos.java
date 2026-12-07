@@ -203,7 +203,7 @@ public final class HealthDtos {
             @NotBlank @Size(max = 20) String code,
             @Size(max = 80) String deviceName) {}
 
-    /** The app keeps `token`; it can only upload readings. `email` shows whose account the phone sends to. */
+    /** The app keeps `token`: it uploads readings and keeps the food log. `email` shows whose account it is. */
     public record PhoneLinkOut(String token, String email) {}
 
     /** A linked phone, for Connected Devices. */

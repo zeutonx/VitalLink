@@ -196,6 +196,12 @@ It was first written in Python (FastAPI) through phase 5b and ported on 23 Oct 2
   `POST /v1/phone/link` and gets an upload-only token (`Authorization: Phone <token>`, `PhoneCaller`, V22
   `phone_links`, hashes only). The phone's device card is named by the link id, so Disconnect unlinks it. No Android
   SDK on this machine: `.github/workflows/android.yml` runs the unit tests and builds the debug APK (artifact).
+  Food (8 Dec 2026, owner's request): the app's Food screen (`FoodActivity`, `Food.java`) scans a barcode with
+  Google's code scanner (Play services, no camera permission; UPC-E expanded to UPC-A) and logs one serving at once
+  (Undo, Change amount), searches foods (USDA calories) with grams → kcal, and adds own foods per 100 g. Backend
+  `nutrition/PhoneFoodController`: `/v1/phone/foods/search`, `/foods/barcode/{code}`, `POST /foods`, `POST /meals`,
+  `DELETE /meals/{id}`, `GET /nutrition/today` with the phone token; an iPhone Shortcut key gets 403 (its link is
+  named `PhoneLinks.SHORTCUT_NAME`). Food.java is tested on the JVM; FoodActivity only builds in CI, not tried on a phone.
 - iPhone Shortcut (12 Nov 2026, owner chose it over a native iOS app): Connected Devices › Add › iPhone makes an
   upload-only token (`POST /me/phones/shortcut`) and lists the Shortcut steps (`IphoneDialog`, `SHORTCUT_TYPES`);
   the Shortcut posts `start|metric|value|end|unit|source` lines to `POST /v1/phone/import` (stored as `healthkit`,

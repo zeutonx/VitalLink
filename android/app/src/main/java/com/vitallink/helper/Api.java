@@ -14,8 +14,9 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * The three VitalLink calls the app makes. Plain HttpURLConnection and org.json (both part of Android), so the app
- * has no networking library. The token from {@link #link} can only upload readings and say whose account it is.
+ * The VitalLink calls the app makes: link, status and upload, and the Food screen's food log. Plain HttpURLConnection and org.json (both part of Android), so the app
+ * has no networking library. The token from {@link #link} can upload readings, say whose account it is, and keep
+ * the account's food log (search, barcode, add a food, log, undo, today's totals); it can't read anything else.
  * Blocking: call it off the main thread.
  */
 public final class Api {
@@ -118,7 +119,90 @@ public final class Api {
                 .put("buckets", arr);
     }
 
+    // Food log (Food screen). The same token; these routes only touch the account's foods and meals.
+
+    public Food barcode(String token, String code) throws IOException {
+        return food(call("GET", "/v1/phone/foods/barcode/" + code, token, null));
+    }
+
+    public List<Food> searchFoods(String token, String q) throws IOException {
+        String path = "/v1/phone/foods/search?q=" + java.net.URLEncoder.encode(q, "UTF-8");
+        try {
+            JSONArray arr = new JSONArray(text("GET", path, token, null));
+            List<Food> out = new java.util.ArrayList<>();
+            for (int i = 0; i < arr.length(); i++) {
+                out.add(Food.from(arr.getJSONObject(i)));
+            }
+            return out;
+        } catch (JSONException e) {
+            throw new IOException("The server's answer couldn't be read.", e);
+        }
+    }
+
+    /** A food of the person's own; the numbers are per 100 g. */
+    public Food createFood(String token, String name, double servingG, double kcal, double protein, double carbs,
+            double fat) throws IOException {
+        try {
+            JSONObject body = new JSONObject()
+                    .put("name", name)
+                    .put("serving_g", servingG)
+                    .put("kcal", kcal)
+                    .put("protein_g", protein)
+                    .put("carbs_g", carbs)
+                    .put("fat_g", fat);
+            return food(call("POST", "/v1/phone/foods", token, body));
+        } catch (JSONException e) {
+            throw new IOException("The food couldn't be sent.", e);
+        }
+    }
+
+    /** Logs grams of a food; the server works out the calories. Returns the meal (id, kcal). */
+    public Food.Logged logFood(String token, Food food, double grams, String slot) throws IOException {
+        try {
+            JSONObject item = new JSONObject().put("food_id", food.id).put("quantity_g", grams);
+            String name = food.name.length() > 60 ? food.name.substring(0, 60).trim() : food.name;
+            JSONObject body = new JSONObject()
+                    .put("slot", slot)
+                    .put("name", name)
+                    .put("eaten_at", java.time.OffsetDateTime.now().withNano(0).toString())
+                    .put("items", new JSONArray().put(item));
+            JSONObject r = call("POST", "/v1/phone/meals", token, body);
+            return new Food.Logged(r.getString("id"), r.getInt("kcal"));
+        } catch (JSONException e) {
+            throw new IOException("The server's answer couldn't be read.", e);
+        }
+    }
+
+    public void deleteMeal(String token, String mealId) throws IOException {
+        text("DELETE", "/v1/phone/meals/" + mealId, token, null);
+    }
+
+    public Food.Today today(String token) throws IOException {
+        try {
+            return Food.Today.from(call("GET", "/v1/phone/nutrition/today", token, null));
+        } catch (JSONException e) {
+            throw new IOException("The server's answer couldn't be read.", e);
+        }
+    }
+
+    private static Food food(JSONObject r) throws IOException {
+        try {
+            return Food.from(r);
+        } catch (JSONException e) {
+            throw new IOException("The server's answer couldn't be read.", e);
+        }
+    }
+
     private JSONObject call(String method, String path, String token, JSONObject body) throws IOException {
+        String text = text(method, path, token, body);
+        try {
+            return new JSONObject(text);
+        } catch (JSONException e) {
+            return new JSONObject();
+        }
+    }
+
+    private String text(String method, String path, String token, JSONObject body) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(server + path).openConnection();
         try {
             c.setRequestMethod(method);
@@ -138,19 +222,19 @@ public final class Api {
             }
             int status = c.getResponseCode();
             String text = read(status < 400 ? c.getInputStream() : c.getErrorStream());
-            JSONObject json;
-            try {
-                json = new JSONObject(text);
-            } catch (JSONException e) {
-                json = new JSONObject();
-            }
             if (status >= 400) {
+                JSONObject json;
+                try {
+                    json = new JSONObject(text);
+                } catch (JSONException e) {
+                    json = new JSONObject();
+                }
                 JSONObject e = json.optJSONObject("error");
                 String code = e == null ? "error" : e.optString("code", "error");
                 String message = e == null ? "" : e.optString("message", "");
                 throw new Problem(status, code, message.isEmpty() ? "The server answered " + status + "." : message);
             }
-            return json;
+            return text;
         } finally {
             c.disconnect();
         }

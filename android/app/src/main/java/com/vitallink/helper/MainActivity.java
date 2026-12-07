@@ -22,7 +22,8 @@ import java.util.concurrent.Executors;
 
 /**
  * One screen. Not linked: the server and the code from the website (Settings › Connected Devices › Add a device ›
- * Android phone). Linked: whose account it sends to, Allow access (Health Connect permissions), Sync now, Unlink.
+ * Android phone). Linked: whose account it sends to, Food (the food log), Allow access (Health Connect
+ * permissions), Sync now, Unlink.
  * Network and Health Connect calls run on a background thread.
  */
 public final class MainActivity extends ComponentActivity {
@@ -170,6 +171,7 @@ public final class MainActivity extends ComponentActivity {
 
     private void renderLinked() {
         text("Sending to " + store.email(), 16f, true);
+        button("Food: scan a barcode or log a meal", () -> startActivity(new Intent(this, FoodActivity.class)));
         TextView perms = text("Checking access…", 14f);
         result = text(store.lastResult() != null ? store.lastResult() : "Not synced yet.", 14f);
         button("Allow access", () -> askPermissions.launch(Reader.allPermissions()));

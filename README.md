@@ -40,7 +40,7 @@ flowchart LR
   A --> S2[(Supabase Postgres)]
   A -->|signed links| S3[(Supabase Storage)]
   B -. files via signed links .-> S3
-  P[Android app and<br/>iPhone Shortcut] -->|upload-only token| A
+  P[Android app and<br/>iPhone Shortcut] -->|phone token| A
   A --> X[Google Health, USDA FoodData Central,<br/>Open Food Facts, NPI Registry, Brevo email]
 ```
 
@@ -137,7 +137,7 @@ You don't install these one by one. The commands in the steps below install them
 | `mvnw` (build and tests) | Maven 3.9.16, Spring Boot Test, JaCoCo 0.8.15, Spotless 3.10.4 with palantir-java-format 2.102.0 |
 | `docker compose up` | postgres:16-alpine, axllent/mailpit:v1.27 |
 | `pip` (optional scripts) | playwright 1.48 or newer, plus its Chromium |
-| GitHub Actions (Android app only) | JDK 17, Gradle 8.11.1, Android Gradle plugin 8.10.1, Kotlin 2.1.0, Android SDK 36, Health Connect client 1.1.0, WorkManager 2.10.0, Guava 33.3.1, activity-ktx 1.9.3, JUnit 4.13.2, org.json 20240303 |
+| GitHub Actions (Android app only) | JDK 17, Gradle 8.11.1, Android Gradle plugin 8.10.1, Kotlin 2.1.0, Android SDK 36, Health Connect client 1.1.0, WorkManager 2.10.0, Guava 33.3.1, activity-ktx 1.9.3, Play services code scanner 16.1.0, JUnit 4.13.2, org.json 20240303 |
 
 You also need:
 
@@ -408,7 +408,7 @@ Devices › Add a device. Sending the same readings again updates them instead o
 |---|---|
 | **iPhone (Apple Health)** | An Apple Shortcut on the phone sends the last 2 days every night with an upload-only key from the website. No app needed |
 | **Apple Health export** | Upload `export.zip` from the Health app, for the full history |
-| **Android phone** | The VitalLink Sync app reads Health Connect (Samsung Health, Google Fit and others) every 3 hours. Link it with a one-time code from the website |
+| **Android phone** | The VitalLink Sync app reads Health Connect (Samsung Health, Google Fit and others) every 3 hours. Link it with a one-time code from the website. Its Food screen scans barcodes, searches foods and logs meals |
 | **Fitbit or Pixel Watch** | Connect a Google account once (Google Health API); it syncs on Sync now, and whenever the nightly job is run by hand |
 | **Bluetooth** | Pair a strap, cuff, scale, oximeter or glucose meter in Chrome or Edge |
 | **CSV or typed readings** | A file of `start,metric,value`, or Add Reading |

@@ -24,6 +24,8 @@ manual readings, series, latest readings, the dashboard with the readiness score
   the app calls `POST /v1/phone/link` (no account token) for an upload-only token, then `POST /v1/phone/ingest`
   (the ingest body, platform `health_connect`) and `GET /v1/phone/status` with `Authorization: Phone <token>`
   (`PhoneCaller`, resolved in WebConfig, counted as ingest by the rate limiter). Only SHA-256 hashes are stored.
+  The same token keeps the app's food log (`nutrition/PhoneFoodController`); `PhoneCaller.foodLog()` refuses an
+  iPhone Shortcut key (403).
 
 - iPhone (Apple Shortcut; HealthKit has no web API): `POST /me/phones/shortcut` returns an upload-only token at
   once (`phone_links` row named "iPhone (Shortcut)"); the Shortcut posts `start|metric|value|end|unit|source` lines

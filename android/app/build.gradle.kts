@@ -55,6 +55,8 @@ dependencies {
     // artifact for it, which wins over listenablefuture:1.0, so the class comes from Guava.
     implementation("com.google.guava:guava:33.3.1-android")
     implementation("androidx.activity:activity-ktx:1.9.3")
+    // Food › Scan a barcode: Google's code scanner (Play services shows the camera, so no camera permission).
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     testImplementation("junit:junit:4.13.2")
     // org.json is part of Android; unit tests on the JVM need the real implementation.
     testImplementation("org.json:json:20240303")

@@ -92,9 +92,10 @@ public class PhoneLinks implements UserData {
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(tokenBytes);
         jdbc.sql("""
                         INSERT INTO vitallink.phone_links (id, user_id, token_hash, code_expires_at, name, linked_at)
-                        VALUES (:id, :u, :t, now(), 'iPhone (Shortcut)', now())
+                        VALUES (:id, :u, :t, now(), :name, now())
                         """)
                 .param("id", Ids.uuid7())
+                .param("name", SHORTCUT_NAME)
                 .param("u", me.id())
                 .param("t", sha256(token))
                 .update();
@@ -181,6 +182,14 @@ public class PhoneLinks implements UserData {
         return new PhoneLinkOut(token, email);
     }
 
+    /**
+     * The name every iPhone Shortcut link gets. It's set here, never by the caller, so a Shortcut's token can be told
+     * apart from the Android app's (only the app keeps the food log).
+     */
+    static final String SHORTCUT_NAME = "iPhone (Shortcut)";
+
+    private record Link(UUID id, UUID userId, String name) {}
+
     /** The account and link behind an upload token; 401 when the token is unknown. */
     public PhoneCaller caller(String authorization) {
         String token = authorization != null && authorization.startsWith("Phone ")
@@ -193,16 +202,17 @@ public class PhoneLinks implements UserData {
         return jdbc.sql("""
                         UPDATE vitallink.phone_links SET last_upload_at = now()
                         WHERE token_hash = :h
-                        RETURNING id, user_id
+                        RETURNING id, user_id, name
                         """)
                 .param("h", sha256(token))
-                .query((rs, i) -> new UUID[] {rs.getObject("id", UUID.class), rs.getObject("user_id", UUID.class)})
+                .query((rs, i) -> new Link(
+                        rs.getObject("id", UUID.class), rs.getObject("user_id", UUID.class), rs.getString("name")))
                 .optional()
                 .flatMap(ids -> jdbc.sql("""
                                 SELECT id, auth_subject, email, email_confirmed_at, timezone, created_at
                                 FROM vitallink.users WHERE id = :u
                                 """)
-                        .param("u", ids[1])
+                        .param("u", ids.userId())
                         .query((rs, i) -> new CurrentUser.User(
                                 rs.getObject("id", UUID.class),
                                 rs.getObject("auth_subject", UUID.class),
@@ -214,7 +224,8 @@ public class PhoneLinks implements UserData {
                         .map(u -> new PhoneCaller(
                                 new CurrentUser(
                                         u, new Claims(u.authSubject(), u.email(), true, "phone", 0, null, null)),
-                                ids[0])))
+                                ids.id(),
+                                SHORTCUT_NAME.equals(ids.name()))))
                 .orElseThrow(() -> new ApiError(
                         401, "unauthorized", "This phone isn't linked. Link it again with a code from the website."));
     }

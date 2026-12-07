@@ -42,6 +42,17 @@
             </intent-filter>
         </activity>
 
+        <!-- The food log: scan a barcode, search foods, add a food. -->
+        <activity
+            android:name=".FoodActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- Download the barcode scanner module when the app is installed, not on the first scan. -->
+        <meta-data
+            android:name="com.google.mlkit.vision.DEPENDENCIES"
+            android:value="barcode_ui" />
+
         <!-- Health Connect shows this when the person asks why the app wants their data. -->
         <activity
             android:name=".PrivacyActivity"

@@ -115,7 +115,7 @@ public class WebConfig implements WebMvcConfigurer {
         }
     }
 
-    /** A linked Android phone ({@code Authorization: Phone <token>}): upload routes only, counted as ingest. */
+    /** A linked phone ({@code Authorization: Phone <token>}): /v1/phone routes only; uploads count as ingest. */
     private final class PhoneResolver implements HandlerMethodArgumentResolver {
         @Override
         public boolean supportsParameter(MethodParameter p) {

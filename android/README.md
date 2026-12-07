@@ -16,15 +16,32 @@ exists on the phone.
    retries never double anything. Readings are stored with the source `health_connect`.
 5. Removing the phone on the website voids the token; the app notices on its next upload and unlinks itself.
 
+## Food
+**Food** on the main screen opens the food log (the same log as the website's Nutrition page):
+- **Scan a barcode**: Google's code scanner (Play services draws the camera, so the app needs no camera permission)
+  reads EAN-13/EAN-8/UPC-A/UPC-E (UPC-E is expanded to UPC-A). VitalLink looks the product up in Open Food Facts and
+  logs one serving straight away in the meal that fits the time of day, then offers **Undo** and **Change amount**.
+  A product Open Food Facts doesn't know opens **Add a food**.
+- **Search for a food**: your foods, VitalLink's list and USDA FoodData Central (per 100 g). Pick one, type the grams
+  and the calories are worked out as you type (`kcal per 100 g × grams ÷ 100`, the server's rule); **Log it**.
+- **Add your own food**: name, calories, protein, carbs and fat per 100 g from the label, and a serving size.
+- **Today** shows calories against the daily target, the macros and today's meals.
+
+The calls are `/v1/phone/foods/search`, `/v1/phone/foods/barcode/{code}`, `POST /v1/phone/foods`,
+`POST /v1/phone/meals`, `DELETE /v1/phone/meals/{id}` and `GET /v1/phone/nutrition/today`, with the phone's token.
+A phone linked before this version works without linking again.
+
 Written in Java, except `HealthConnectBridge.kt`: Google's Health Connect client is Kotlin-only (every read is a
 suspend function), so that one small file wraps the calls the Java code needs as ordinary blocking methods.
 
 | File | What it does |
 |---|---|
-| `MainActivity.java` | The one screen: link, allow access, sync now, unlink |
+| `MainActivity.java` | The main screen: link, Food, allow access, sync now, unlink |
+| `FoodActivity.java` | The food log: scan a barcode, search, add a food, log, undo, today's totals |
+| `Food.java` | A food and today's totals from the server; calories for grams, meal by time of day, UPC-E → UPC-A |
 | `Reader.java` | Health Connect → buckets (totals through Health Connect's own 5-minute aggregation) |
 | `Buckets.java` | 5-minute buckets, one source per total, ranges matching `backend/…/health/Catalogue.java` |
-| `Api.java` | The three calls (HttpURLConnection + org.json, no extra libraries) |
+| `Api.java` | The server calls (HttpURLConnection + org.json, no networking library) |
 | `SyncWorker.java` | The background sync (WorkManager) |
 | `PrivacyActivity.java` | Why the app reads health data (shown from Health Connect's permission screens) |
 | `HealthConnectBridge.kt` | The Kotlin-only Health Connect calls, as blocking methods for Java |

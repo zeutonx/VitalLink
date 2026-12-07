@@ -26,7 +26,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * The Android helper app (Health Connect): the person links a phone with a code from Connected Devices, and the
- * app uploads 5-minute buckets with the token it got. The token can only upload and check whose account it is.
+ * app uploads 5-minute buckets with the token it got. The token can upload, check whose account it is, and keep the
+ * food log ({@code nutrition/PhoneFoodController}); it can't read anything else.
  */
 @RestController
 @Tag(name = "health")
