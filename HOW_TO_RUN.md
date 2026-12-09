@@ -1,7 +1,7 @@
 # How to run VitalLink
 
-Quick start. Full instructions, troubleshooting and the demo account are in [README.md](README.md) › Install and run;
-every tool and library with its version is in [REQUIREMENTS.md](REQUIREMENTS.md).
+See [Run the full app locally](README.md#run-the-full-app-locally) for the main setup guide and troubleshooting.
+See [REQUIREMENTS.md](REQUIREMENTS.md) for dependency versions.
 
 The finished app is live at **https://vital-link-flax.vercel.app** (the free API host sleeps when idle, so the first
 request can take about a minute).
@@ -13,7 +13,7 @@ All commands run from the project folder (the one holding this file), unless a s
 Needs **Node.js 22 or newer**. Nothing is saved in this mode.
 
 ```
-npm install
+npm ci
 npm run web
 ```
 
@@ -29,7 +29,7 @@ Maven and PostgreSQL are not needed: the Maven wrapper and Docker provide them.
 Windows (PowerShell):
 
 ```powershell
-npm install
+npm ci
 copy backend\.env.example backend\.env
 copy apps\web\.env.example apps\web\.env.local
 ```
@@ -37,7 +37,7 @@ copy apps\web\.env.example apps\web\.env.local
 macOS / Linux:
 
 ```bash
-npm install
+npm ci
 cp backend/.env.example backend/.env
 cp apps/web/.env.example apps/web/.env.local
 ```
@@ -87,7 +87,7 @@ receiving it confirms by choosing **Forgot password?** on the sign-in page, open
 
 | Tests | Command | Where |
 |---|---|---|
-| Website unit tests (102) | `npm test` | project folder |
+| Website unit tests | `npm test` | project folder |
 | Type check | `npm run typecheck` | project folder |
 | Production build | `npm run web:build` | project folder |
 | API tests (needs the database from step 2) | `.\mvnw.cmd verify` / `./mvnw verify` | `backend` |

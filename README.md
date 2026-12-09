@@ -1,14 +1,115 @@
 # VitalLink
 
+## Run the full app locally
+
+Run the React portal, Spring Boot API, PostgreSQL, and a local email inbox. You can create an account, save data, and test password resets without a cloud account or API keys.
+
+### 1. Install the prerequisites
+
+| Tool | Used for |
+|---|---|
+| Git | Clone the repository |
+| Node.js 22+ with npm | Install the web dependencies and run Vite |
+| JDK 25 | Build and run the API |
+| Docker with Compose v2 or newer | Run PostgreSQL 16 and Mailpit |
+
+Check your setup with `git --version`, `node --version`, `npm --version`, `java -version`, and `docker compose version`. If `JAVA_HOME` is set, point it at JDK 25. The Maven wrapper downloads Maven for you. See [REQUIREMENTS.md](REQUIREMENTS.md) for dependency versions and optional tooling.
+
+### 2. Clone the repository and configure it
+
+```sh
+git clone https://github.com/zeutonx/VitalLink.git
+cd VitalLink
+npm ci
+```
+
+Create the local settings files once. Reuse them on subsequent runs.
+
+**macOS and Linux**
+
+```sh
+cp backend/.env.example backend/.env
+cp apps/web/.env.example apps/web/.env.local
+```
+
+**Windows PowerShell**
+
+```powershell
+Copy-Item backend/.env.example backend/.env
+Copy-Item apps/web/.env.example apps/web/.env.local
+```
+
+In `backend/.env`, set `POSTGRES_PASSWORD` to a local password using letters and digits. Replace `change-me` in `DATABASE_URL` with the same password. Set `DEV_JWT_SECRET` to the value printed by this command.
+
+```sh
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
+
+The web settings already point at the local API. Leave the Supabase settings unset to use local email and password accounts. Git ignores both settings files.
+
+### 3. Start PostgreSQL and Mailpit
+
+From the repository root, with Docker running:
+
+```sh
+cd backend
+docker compose up -d --wait
+```
+
+[backend/docker-compose.yml](backend/docker-compose.yml) defines both services. Docker keeps the database in the `pgdata` volume across restarts.
+
+### 4. Start the API
+
+In the same terminal, from `backend`:
+
+| Shell | Command |
+|---|---|
+| macOS or Linux | `./mvnw spring-boot:run` |
+| Windows PowerShell | `.\mvnw.cmd spring-boot:run` |
+
+The first startup downloads dependencies and applies the database migrations. Wait for [API readiness](http://localhost:8000/ready) to return `{"status":"ready"}`. Leave the API running.
+
+### 5. Start the web app and create an account
+
+In a second terminal, from the repository root:
+
+```sh
+npm run web
+```
+
+Open [http://localhost:5173](http://localhost:5173), choose **Create Account**, and finish onboarding. Sign out and back in to check that your account was saved. To load sample history into the database, see [Demo account](#demo-account).
+
+| Local service | Address |
+|---|---|
+| Web portal | <http://localhost:5173> |
+| API explorer | <http://localhost:8000/docs> |
+| Mailpit inbox for password reset links | <http://localhost:8025> |
+
+Stop the web app and API with Ctrl+C in their terminals, then run `docker compose down` from `backend`. This keeps the database. For the next run, start the services again from step 3.
+
+### Troubleshooting local setup
+
+| Symptom | Check |
+|---|---|
+| Docker cannot connect | Start Docker Desktop or the Docker daemon. Check `docker compose ps` and `docker compose logs db` from `backend`. |
+| The API cannot connect to PostgreSQL | Check that the database is healthy and that the password and port in `DATABASE_URL` match the settings used to initialize PostgreSQL. |
+| Port 5432 is taken | Set a free `POSTGRES_PORT` in `backend/.env` and use the same port in `DATABASE_URL`. |
+| Port 8000 is taken | Set `PORT` in `backend/.env` and update `VITE_API_URL` in `apps/web/.env.local`. Set `PUBLIC_API_URL` to the same API address for file links. |
+| Vite starts on a port other than 5173 | Free port 5173, or set `CORS_ORIGIN` and `WEB_URL` in `backend/.env` to the actual web address. |
+| The portal shows sample data | Check that `apps/web/.env.local` sets `VITE_API_URL`, then restart Vite. |
+
+### Website-only demo
+
+Run `npm ci` and `npm run web` from the repository root with `VITE_API_URL` unset. This mode uses sample data and discards changes.
+
+## About VitalLink
+
 A free health and fitness web app for people in the Dallas area. Each person owns their data: vitals, workouts,
 nutrition, goals, medications, appointments and medical records. It leaves their account only through a share they
 create and can revoke.
 
 Group capstone, The University of Texas at Arlington, Group 2: Amrit Gautam, Dinesh Chaudhary, Shreenibash Shrestha,
 Sudip Ghorasaini.
-
-**To run it, start with [HOW_TO_RUN.md](HOW_TO_RUN.md)** (quick start); the full guide is under
-[Install and run](#install-and-run) below, and every tool and library is listed in [REQUIREMENTS.md](REQUIREMENTS.md).
 
 | | |
 |---|---|
@@ -62,200 +163,7 @@ presentation/    The final presentation
 VitalLink_Final_Report.docx / .pdf   The final project report (INSY 4325)
 ```
 
-## Install and run
-
-| You want to | Do this | You need |
-|---|---|---|
-| Use the finished app | Open https://vital-link-flax.vercel.app | A browser |
-| Try the website with sample data (nothing is saved) | [Option A](#option-a-website-only) | Git, Node.js |
-| Run everything: website, API and database | [Option B](#option-b-the-full-app) | Git, Node.js, Java 25, Docker |
-
-Commands marked **Windows** are for PowerShell. No online accounts or API keys are needed to run it locally.
-
-### Install the tools
-
-| Tool | Version | Needed for |
-|---|---|---|
-| Git | any current | Getting the code |
-| Node.js (includes npm) | 22 or newer | The website |
-| Java JDK | 25 | The API (Option B) |
-| Docker with Compose | current | The local database and mail catcher (Option B) |
-
-Maven and PostgreSQL aren't needed: the Maven wrapper and Docker provide them.
-
-**Windows:**
-
-```powershell
-winget install --id Git.Git -e
-winget install --id OpenJS.NodeJS.LTS -e
-winget install --id EclipseAdoptium.Temurin.25.JDK -e
-winget install --id Docker.DockerDesktop -e
-```
-
-Open a new terminal afterwards and start Docker Desktop. To use Docker without Docker Desktop, see
-[Docker inside WSL](#docker-inside-wsl).
-
-**macOS** (with [Homebrew](https://brew.sh)):
-
-```bash
-brew install git node
-brew install --cask temurin@25 docker-desktop
-```
-
-Then open Docker from Applications.
-
-**Linux** (Ubuntu or Debian):
-
-```bash
-sudo apt update && sudo apt install -y git curl
-curl -fsSL https://get.docker.com | sudo sh
-sudo usermod -aG docker $USER
-```
-
-Log out and back in so Docker works without `sudo`. Install Node.js from https://nodejs.org and JDK 25 from
-https://adoptium.net, because the versions in `apt` may be too old.
-
-**Check them** (any system). With Docker inside WSL, run the last one in Ubuntu:
-
-```
-git --version
-node -v
-java -version
-docker compose version
-```
-
-### Required packages
-
-You don't install these one by one. The commands in the steps below install them all, at the versions fixed in
-`package-lock.json` and `backend/pom.xml`.
-
-| Installed by | Packages |
-|---|---|
-| `npm install` (website) | react and react-dom 19.2.3, react-router-dom 6.30.6, @supabase/supabase-js 2.118.0, qrcode 1.5.4, @fontsource/inter and @fontsource/roboto-mono 5.3.0 |
-| `npm install` (build and tests) | vite 5.4.21, @vitejs/plugin-react 4.7.0, vite-plugin-svgr 4.5.0, typescript 5.9.3, vitest 3.2.7, openapi-typescript 7.13.0, @types/react 19.2.18, @types/react-dom 19.2.7, @types/qrcode 1.5.6 |
-| `mvnw` (API) | Spring Boot 4.1.2 (Web MVC, Validation, JDBC, Flyway, Mail), PostgreSQL driver, flyway-database-postgresql, spring-security-crypto, nimbus-jose-jwt 10.10, springdoc-openapi 3.1.1 |
-| `mvnw` (build and tests) | Maven 3.9.16, Spring Boot Test, JaCoCo 0.8.15, Spotless 3.10.4 with palantir-java-format 2.102.0 |
-| `docker compose up` | postgres:16-alpine, axllent/mailpit:v1.27 |
-| `pip` (optional scripts) | playwright 1.48 or newer, plus its Chromium |
-| GitHub Actions (Android app only) | JDK 17, Gradle 8.11.1, Android Gradle plugin 8.10.1, Kotlin 2.1.0, Android SDK 36, Health Connect client 1.1.0, WorkManager 2.10.0, Guava 33.3.1, activity-ktx 1.9.3, JUnit 4.13.2, org.json 20240303 |
-
-You also need:
-
-- An internet connection for the first install.
-- A current browser. Pairing Bluetooth devices needs Chrome or Edge.
-- Free local ports 5173 (website), 8000 (API), 5432 (database), 1025 and 8025 (Mailpit).
-
-What each package is for is in [REQUIREMENTS.md](REQUIREMENTS.md).
-
-### Option A: website only
-
-```
-git clone https://github.com/zeutonx/VitalLink.git
-cd VitalLink
-npm install
-npm run web
-```
-
-Open http://localhost:5173. Press Ctrl+C in the terminal to stop it. Sample data is used as long as
-`apps/web/.env.local` doesn't exist.
-
-### Option B: the full app
-
-It runs as three parts, each in its own terminal: the database, the API and the website.
-
-#### 1. Get the code
-
-```
-git clone https://github.com/zeutonx/VitalLink.git
-cd VitalLink
-npm install
-```
-
-Run `npm install` in the repository root only, never inside `apps/` or `packages/`.
-
-#### 2. Create the settings files (once)
-
-In the repository root:
-
-**Windows:**
-
-```powershell
-copy backend\.env.example backend\.env
-copy apps\web\.env.example apps\web\.env.local
-```
-
-**macOS and Linux:**
-
-```bash
-cp backend/.env.example backend/.env
-cp apps/web/.env.example apps/web/.env.local
-```
-
-Edit `backend/.env`:
-
-| Setting | Change it to |
-|---|---|
-| `POSTGRES_PASSWORD` | A database password you choose. Use only letters and numbers, because it also goes in a URL |
-| `DATABASE_URL` | Replace `change-me` with that same password |
-| `DEV_JWT_SECRET` | A random string of 32 or more characters (the command below prints one) |
-
-```
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-```
-
-Leave everything else as it is. `apps/web/.env.local` already points at the local API. Git ignores both files.
-
-#### 3. Terminal 1: the database
-
-```
-cd backend
-docker compose up
-```
-
-Wait for `database system is ready to accept connections` and leave it running.
-
-#### 4. Terminal 2: the API
-
-**Windows:**
-
-```powershell
-cd backend
-.\mvnw.cmd spring-boot:run
-```
-
-**macOS and Linux:**
-
-```bash
-cd backend
-./mvnw spring-boot:run
-```
-
-The first run downloads libraries and takes a few minutes. The API creates the database tables itself. It's ready when
-http://localhost:8000/ready shows `{"status":"ready"}`. Leave it running.
-
-#### 5. Terminal 3: the website
-
-In the repository root:
-
-```
-npm run web
-```
-
-Open http://localhost:5173, choose **Create Account** and sign up, or load the [demo account](#demo-account).
-
-| Address | What it is |
-|---|---|
-| http://localhost:5173 | The website |
-| http://localhost:8000/docs | API explorer (Swagger UI) |
-| http://localhost:8025 | Mailpit: emails sent locally, such as password resets |
-
-#### Next time
-
-Steps 1 and 2 are done once. After that, start terminals 1, 2 and 3 in that order. To update, run `git pull` and then
-`npm install`, and restart the API.
-
-To stop, press Ctrl+C in each terminal. Your data is kept. To delete the local database and start again, run
-`docker compose down -v` in `backend`; **this erases all local data**.
+## Local development extras
 
 ### Demo account
 
@@ -286,24 +194,7 @@ Shares only reach a confirmed email. Online, Supabase confirms it at sign-up. Lo
 confirms it by choosing **Forgot password?** on the sign-in page, opening the email at http://localhost:8025 (Mailpit)
 and setting a password from the link. Their **Family** page then shows the person who shared.
 
-### Docker inside WSL
-
-For Windows without Docker Desktop:
-
-1. Run `wsl --install -d Ubuntu`, restart if asked, and open Ubuntu.
-2. In Ubuntu, install Docker with the three Linux commands above, then close and reopen Ubuntu.
-3. In place of step 3, run Docker in Ubuntu from the project's `backend` folder. Windows drives are under `/mnt`, so
-   `C:\Projects\VitalLink` is `/mnt/c/Projects/VitalLink`:
-
-```bash
-cd /mnt/c/Projects/VitalLink/backend
-docker compose up
-```
-
-Keep that window open: WSL shuts down, and the database with it, when nothing is using it. Everything else runs in
-PowerShell as usual.
-
-### Run the tests
+## Run the tests
 
 | Tests | Where | Windows | macOS and Linux |
 |---|---|---|---|
@@ -314,7 +205,7 @@ PowerShell as usual.
 API tests use a separate database (`vitallink_test`). Start the database first: without it, tests that need it are
 skipped.
 
-### Helper scripts (Python)
+## Helper scripts (Python)
 
 Optional, and not needed to run the app. They need Python 3.12 or newer. `scripts/write-icons.py` regenerates icons and
 needs no packages. `scripts/shoot.py` takes screenshots and needs:
@@ -333,27 +224,6 @@ py -m playwright install chromium
 python3 -m pip install -r scripts/requirements.txt
 python3 -m playwright install chromium
 ```
-
-### Common problems
-
-| Problem | Fix |
-|---|---|
-| `npm.ps1 cannot be loaded because running scripts is disabled` (Windows) | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, or use Command Prompt |
-| `docker` isn't recognized, or it can't connect to the Docker daemon | Start Docker Desktop. With Docker inside WSL, run Docker commands in Ubuntu |
-| Docker permission denied (Linux, WSL) | Log out and back in after `usermod` |
-| `set in .env` error from Docker | `backend/.env` is missing: do step 2, and run Docker from `backend` |
-| `DATABASE_URL isn't set` | `backend/.env` is missing, or the API wasn't started from `backend` |
-| API says it can't connect to the database | Check that terminal 1 is running and `DATABASE_URL` uses `127.0.0.1` |
-| `password authentication failed` | The passwords in `POSTGRES_PASSWORD` and `DATABASE_URL` must match. Docker keeps the first one it was started with; to change it, run `docker compose down -v` (erases local data) |
-| `Unsupported class file`, `release version 25 not supported` | `java -version` must show 25, and `JAVA_HOME`, if set, must point at JDK 25 |
-| `mvnw: Permission denied` (macOS, Linux) | `chmod +x mvnw` |
-| Port 5432 already in use | Change `POSTGRES_PORT` in `backend/.env`, and the port in `DATABASE_URL` to match |
-| Port 5173 already in use | Stop the other program. If Vite moves to another port, the API refuses its requests |
-| Port 8000 already in use | Stop the other program, or set `PORT` in `backend/.env` and the same port in `VITE_API_URL` (`apps/web/.env.local`) |
-| The website shows sample data and doesn't save | `apps/web/.env.local` is missing: do step 2, then restart `npm run web` |
-
-These steps were run on Windows 11 with Docker inside WSL Ubuntu, in an existing checkout. Fresh installs and the macOS,
-Linux and Docker Desktop commands haven't been run.
 
 ## Everyday commands
 

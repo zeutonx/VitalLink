@@ -11,10 +11,10 @@ patch versions of the tools work too. Package versions are pinned by `package-lo
 | **Git** | any current | Getting the code |
 | **Node.js** (includes npm) | 22 or newer (built with 24; `@supabase/supabase-js` needs 22) | Web portal, `packages/*`, frontend tests |
 | **Java JDK** | **25** (built with 25.0.4) | The backend API |
-| **Docker** with Compose | Docker 29, Compose v5 | PostgreSQL and Mailpit for local runs |
+| **Docker** with Compose | Docker Engine or Docker Desktop, with the Compose plugin | PostgreSQL and Mailpit for local runs |
 | **Python** (optional) | 3.12 or newer (built with 3.14) | Only the helper scripts in `scripts/` |
 
-Install commands for each system are in **README.md › Install and run**. On Windows, Docker can be Docker Desktop, or
+See [Run the full app locally](README.md#run-the-full-app-locally) for setup. On Windows, use Docker Desktop or
 Docker Engine inside WSL Ubuntu (`wsl --install -d Ubuntu`).
 
 Not needed: **Maven** (the backend uses the Maven wrapper `mvnw` / `mvnw.cmd`, which downloads Maven 3.9.16
@@ -30,7 +30,7 @@ Optional:
 
 ## 2. Setup
 
-Follow **README.md › Install and run**, for Windows, macOS or Linux.
+Follow [Run the full app locally](README.md#run-the-full-app-locally) on Windows, macOS, or Linux.
 
 The Python scripts are optional. To use the screenshot tool:
 
